@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puzzle Kalimat Jepang</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen flex items-center justify-center">
+    <div class="container mx-auto px-4 py-8">
+        <div class="max-w-2xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <h1 class="text-4xl font-bold text-white mb-4">🧩 Puzzle Kalimat Jepang</h1>
+                <p class="text-white/80 text-lg">Susun fragmen kata menjadi kalimat yang benar</p>
+            </div>
+
+            <!-- Main Card -->
+            <div class="bg-white/95 backdrop-blur-sm rounded-2xl shadow-xl p-8 card-hover">
+                <!-- Level Counter -->
+                <div class="flex justify-between items-center mb-6">
+                    <div class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium">
+                        Level: <span id="currentLevel">1</span>
+                    </div>
+                    <div class="text-gray-600 text-sm">
+                        Total Level: <span id="totalLevels">0</span>
+                    </div>
+                </div>
+
+                <!-- Input Section -->
+                <div class="mb-6">
+                    <label for="sentenceInput" class="block text-gray-700 text-sm font-medium mb-2">
+                        Masukkan Kalimat Jepang:
+                    </label>
+                    <div class="relative">
+                        <input 
+                            type="text" 
+                            id="sentenceInput" 
+                            placeholder="例: 私は学校に行きます"
+                            class="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:border-purple-500 focus:outline-none transition-colors text-lg"
+                        >
+                        <div class="absolute right-3 top-3 text-gray-400">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                            </svg>
+                        </div>
+                    </div>
+                    <div class="mt-2 text-sm text-gray-600">
+                        💡 Tip: Masukkan kalimat lengkap dalam bahasa Jepang (Hiragana, Katakana, atau Kanji)
+                    </div>
+                </div>
+
+                <!-- Add Level Button -->
+                <button 
+                    id="addLevelBtn"
+                    class="w-full bg-purple-600 hover:bg-purple-700 text-white font-medium py-3 px-6 rounded-xl transition-colors mb-4 flex items-center justify-center gap-2"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Tambah Level
+                </button>
+
+                <!-- Sentences List -->
+                <div id="sentencesList" class="mb-6 hidden">
+                    <h3 class="text-gray-700 font-medium mb-3">Kalimat yang Ditambahkan:</h3>
+                    <div id="sentencesContainer" class="space-y-2"></div>
+                </div>
+
+                <!-- Start Game Button -->
+                <button 
+                    id="startGameBtn"
+                    class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-4 px-6 rounded-xl transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                    disabled
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1a3 3 0 015.196 0h1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Mulai Permainan
+                </button>
+
+                <!-- Clear All Button -->
+                <button 
+                    id="clearAllBtn"
+                    class="hidden w-full mt-3 bg-red-500 hover:bg-red-600 text-white font-medium py-2 px-6 rounded-xl transition-colors flex items-center justify-center gap-2"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                    Hapus Semua Level
+                </button>
+
+                <!-- Statistics -->
+                <div id="stats" class="mt-6 pt-6 border-t border-gray-200">
+                    <h3 class="text-gray-700 font-medium mb-3">📊 Statistik</h3>
+                    <div class="grid grid-cols-2 gap-4 text-center">
+                        <div class="bg-blue-50 p-3 rounded-lg">
+                            <div class="text-2xl font-bold text-blue-600" id="totalGames">0</div>
+                            <div class="text-sm text-blue-600">Total Permainan</div>
+                        </div>
+                        <div class="bg-green-50 p-3 rounded-lg">
+                            <div class="text-2xl font-bold text-green-600" id="correctAnswers">0</div>
+                            <div class="text-sm text-green-600">Jawaban Benar</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class SentencePuzzleGame {
+            constructor() {
+                this.sentences = [];
+                this.currentLevel = 1;
+                this.initializeElements();
+                this.loadStatistics();
+                this.loadExistingSentences();
+                this.bindEvents();
+            }
+
+            initializeElements() {
+                this.sentenceInput = document.getElementById('sentenceInput');
+                this.addLevelBtn = document.getElementById('addLevelBtn');
+                this.startGameBtn = document.getElementById('startGameBtn');
+                this.clearAllBtn = document.getElementById('clearAllBtn');
+                this.currentLevelSpan = document.getElementById('currentLevel');
+                this.totalLevelsSpan = document.getElementById('totalLevels');
+                this.sentencesList = document.getElementById('sentencesList');
+                this.sentencesContainer = document.getElementById('sentencesContainer');
+            }
+
+            bindEvents() {
+                this.addLevelBtn.addEventListener('click', () => this.addLevel());
+                this.startGameBtn.addEventListener('click', () => this.startGame());
+                this.clearAllBtn.addEventListener('click', () => this.clearAllLevels());
+                this.sentenceInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        this.addLevel();
+                    }
+                });
+            }
+
+            addLevel() {
+                const sentence = this.sentenceInput.value.trim();
+                if (!sentence) {
+                    alert('Silakan masukkan kalimat terlebih dahulu!');
+                    return;
+                }
+
+                // Parse sentence into fragments with types
+                const { fragments, types } = this.parseJapaneseSentence(sentence);
+                
+                const sentenceData = {
+                    sentence: sentence,
+                    fragments: fragments,
+                    types: types
+                };
+
+                this.sentences.push(sentenceData);
+                this.saveSentences();
+                this.displaySentence(sentence, this.sentences.length);
+                this.sentenceInput.value = '';
+                this.updateUI();
+            }
+
+            parseJapaneseSentence(sentence) {
+                const fragments = [];
+                const types = [];
+                
+                // Japanese particles
+                const particles = ['は', 'が', 'を', 'に', 'で', 'と', 'から', 'まで', 'へ', 'の', 'も', 'や', 'か'];
+                
+                // Common verb endings
+                const verbEndings = ['ます', 'だ', 'である', 'です', 'した', 'して', 'きます', 'います', 'ある'];
+                
+                // Common adjective endings
+                const adjEndings = ['い', 'いい', 'しい', 'ない'];
+
+                let i = 0;
+                while (i < sentence.length) {
+                    let fragment = '';
+                    let fragmentType = 'other';
+                    
+                    // Check for particles (single character)
+                    if (particles.includes(sentence[i])) {
+                        fragment = sentence[i];
+                        fragmentType = 'particle';
+                        i++;
+                    }
+                    // Check for punctuation
+                    else if ('。、！？'.includes(sentence[i])) {
+                        fragment = sentence[i];
+                        fragmentType = 'other';
+                        i++;
+                    }
+                    // Build word fragments
+                    else {
+                        let wordStart = i;
+                        // Continue until we hit a particle, punctuation, or end
+                        while (i < sentence.length && 
+                               !particles.includes(sentence[i]) && 
+                               !'。、！？'.includes(sentence[i])) {
+                            i++;
+                        }
+                        
+                        fragment = sentence.substring(wordStart, i);
+                        
+                        // Determine fragment type
+                        if (this.isVerb(fragment, verbEndings)) {
+                            fragmentType = 'verb';
+                        } else if (this.isAdjective(fragment, adjEndings)) {
+                            fragmentType = 'adjective';
+                        } else if (fragment.length > 0) {
+                            fragmentType = 'noun'; // Default to noun for content words
+                        }
+                        
+                        // Split longer fragments for better gameplay
+                        if (fragment.length > 3) {
+                            const splitFragments = this.splitLongFragment(fragment, fragmentType);
+                            fragments.push(...splitFragments.fragments);
+                            types.push(...splitFragments.types);
+                            continue;
+                        }
+                    }
+                    
+                    if (fragment.length > 0) {
+                        fragments.push(fragment);
+                        types.push(fragmentType);
+                    }
+                }
+                
+                return { fragments, types };
+            }
+
+            isVerb(fragment, verbEndings) {
+                return verbEndings.some(ending => fragment.endsWith(ending));
+            }
+
+            isAdjective(fragment, adjEndings) {
+                return adjEndings.some(ending => fragment.endsWith(ending));
+            }
+
+            splitLongFragment(fragment, baseType) {
+                const fragments = [];
+                const types = [];
+                
+                // Split into 2-3 character chunks
+                for (let i = 0; i < fragment.length; i += 2) {
+                    const chunk = fragment.substring(i, Math.min(i + 2, fragment.length));
+                    fragments.push(chunk);
+                    types.push(baseType);
+                }
+                
+                return { fragments, types };
+            }
+
+            displaySentence(sentence, level) {
+                const sentenceDiv = document.createElement('div');
+                sentenceDiv.className = 'bg-gray-50 p-3 rounded-lg flex justify-between items-center';
+                sentenceDiv.innerHTML = `
+                    <div class="flex-1">
+                        <span class="text-gray-700"><strong>Level ${level}:</strong> ${sentence}</span>
+                        <div class="text-xs text-gray-500 mt-1">
+                            Fragmen: ${this.sentences[level-1].fragments.length} bagian
+                        </div>
+                    </div>
+                    <button class="text-red-500 hover:text-red-700 ml-3" onclick="game.removeLevel(${level - 1})">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                `;
+                this.sentencesContainer.appendChild(sentenceDiv);
+                this.sentencesList.classList.remove('hidden');
+            }
+
+            removeLevel(index) {
+                this.sentences.splice(index, 1);
+                this.saveSentences();
+                this.refreshSentencesList();
+                this.updateUI();
+            }
+
+            clearAllLevels() {
+                if (this.sentences.length === 0) return;
+                
+                if (confirm('Apakah Anda yakin ingin menghapus semua level?')) {
+                    this.sentences = [];
+                    this.currentLevel = 1;
+                    this.saveSentences();
+                    this.refreshSentencesList();
+                    this.updateUI();
+                }
+            }
+
+            refreshSentencesList() {
+                this.sentencesContainer.innerHTML = '';
+                this.sentences.forEach((item, index) => {
+                    this.displaySentence(item.sentence, index + 1);
+                });
+                
+                if (this.sentences.length === 0) {
+                    this.sentencesList.classList.add('hidden');
+                    this.currentLevel = 1;
+                }
+            }
+
+            saveSentences() {
+                localStorage.setItem('puzzleSentences', JSON.stringify(this.sentences));
+            }
+
+            loadExistingSentences() {
+                const saved = localStorage.getItem('puzzleSentences');
+                if (saved) {
+                    this.sentences = JSON.parse(saved);
+                    this.currentLevel = this.sentences.length + 1;
+                    this.refreshSentencesList();
+                    this.updateUI();
+                }
+            }
+
+            updateUI() {
+                this.currentLevelSpan.textContent = this.sentences.length + 1;
+                this.totalLevelsSpan.textContent = this.sentences.length;
+                this.startGameBtn.disabled = this.sentences.length === 0;
+            }
+
+            startGame() {
+                if (this.sentences.length === 0) {
+                    alert('Tambahkan minimal satu kalimat untuk memulai permainan!');
+                    return;
+                }
+
+                // Data sudah dalam format yang benar dan tersimpan di localStorage
+                // Redirect to game page
+                window.location.href = '/game'; // Sesuaikan dengan nama file game Anda
+            }
+
+            loadStatistics() {
+                const stats = JSON.parse(localStorage.getItem('gameStats') || '{"totalGames": 0, "correctAnswers": 0}');
+                document.getElementById('totalGames').textContent = stats.totalGames;
+                document.getElementById('correctAnswers').textContent = stats.correctAnswers;
+            }
+        }
+
+        // Initialize the game
+        const game = new SentencePuzzleGame();
+    </script>
+</body>
+</html>

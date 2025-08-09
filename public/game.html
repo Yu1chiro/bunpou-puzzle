@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Puzzle Kalimat Jepang</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .fragment-card {
+            transition: all 0.3s ease;
+            cursor: grab;
+            user-select: none;
+        }
+        .fragment-card:active {
+            cursor: grabbing;
+        }
+        .fragment-card:hover {
+            transform: translateY(-2px);
+        }
+        .fragment-card.sortable-ghost {
+            opacity: 0.3;
+        }
+        .fragment-card.sortable-drag {
+            transform: rotate(3deg);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            z-index: 1000;
+        }
+        .puzzle-area {
+            min-height: 200px;
+            border: 3px dashed #d1d5db;
+            border-radius: 16px;
+            transition: all 0.3s ease;
+            background: linear-gradient(145deg, #f8fafc 0%, #e2e8f0 100%);
+        }
+        .puzzle-area.drag-over {
+            border-color: #8b5cf6;
+            background: linear-gradient(145deg, #faf5ff 0%, #f3e8ff 100%);
+            transform: scale(1.02);
+        }
+       .fragment-card.particle {
+    background: linear-gradient(135deg, #FFF8E6 0%, #FFD8A8 50%, #FFC078 100%);
+    border-color: #FFA94D;
+    color: #E8590C;
+}
+
+.fragment-card.noun {
+    background: linear-gradient(135deg, #F0F7FF 0%, #B3D4FF 50%, #7FB6FF 100%);
+    border-color: #4D9AFF;
+    color: #1A6BD9;
+}
+
+.fragment-card.verb {
+    background: linear-gradient(135deg, #E6FCF5 0%, #96F2D7 50%, #63E6BE 100%);
+    border-color: #38D9A9;
+    color: #0CA678;
+}
+
+.fragment-card.adjective {
+    background: linear-gradient(135deg, #FFF0F6 0%, #FFD1EB 50%, #FFA3D7 100%);
+    border-color: #FF85C1;
+    color: #E64980;
+}
+
+.fragment-card.other {
+    background: linear-gradient(135deg, #F8F9FA 0%, #E9ECEF 50%, #DEE2E6 100%);
+    border-color: #ADB5BD;
+    color: #495057;
+}
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen py-8">
+    <div class="container mx-auto px-4">
+        <div class="max-w-4xl mx-auto">
+            <!-- Header -->
+            <div class="text-center mb-8">
+                <div class="flex justify-between items-center mb-4">
+                    <a href="/" class="text-white hover:text-white/80 transition-colors flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                        </svg>
+                        Kembali
+                    </a>
+                    <div class="text-white/80 text-sm">
+                        Level <span id="currentLevelNum">1</span> dari <span id="totalLevels">0</span>
+                    </div>
+                </div>
+                <h1 class="text-3xl font-bold text-white mb-2">🧩 Susun Kalimat Jepang</h1>
+                <p class="text-white/80" id="instruction">Seret dan susun fragmen untuk membentuk kalimat yang benar</p>
+            </div>
+
+            <!-- Game Area -->
+            <div class="bg-white/95 backdrop-blur-sm rounded-2xl shadow-xl p-8 mb-6">
+                <!-- Original Sentence Display (Hidden initially) -->
+                <div id="originalSentence" class="mb-6 p-4 bg-gray-50 rounded-xl hidden">
+                    <div class="text-sm text-gray-600 mb-1">Kalimat Asli:</div>
+                    <div class="text-lg font-medium text-gray-800" id="originalText"></div>
+                </div>
+
+                <!-- Main Puzzle Area -->
+                <div class="mb-6">
+                    <h3 class="text-gray-700 font-medium mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zM21 5a2 2 0 00-2-2h-4a2 2 0 00-2 2v12a4 4 0 004 4h4a4 4 0 004-4V5z"></path>
+                        </svg>
+                        Area Puzzle - Susun Fragmen di Sini
+                    </h3>
+                    <div id="puzzleArea" class="puzzle-area p-6 flex flex-wrap gap-3 items-center justify-center">
+                        <div class="text-gray-400 text-center w-full" id="puzzleAreaPlaceholder">
+                            <div class="text-lg mb-2">🎯</div>
+                            <div>Seret dan susun fragmen untuk membentuk kalimat</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Color Legend -->
+                <div class="mb-6 p-4 bg-gray-50 rounded-xl">
+                    <h4 class="text-sm font-medium text-gray-700 mb-3">Legenda Warna Fragmen:</h4>
+                    <div class="flex flex-wrap gap-3 text-xs">
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 rounded fragment-card particle"></div>
+                            <span>Partikel</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 rounded fragment-card noun"></div>
+                            <span>Kata Benda</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 rounded fragment-card verb"></div>
+                            <span>Kata Kerja</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 rounded fragment-card adjective"></div>
+                            <span>Kata Sifat</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-4 h-4 rounded fragment-card other"></div>
+                            <span>Lainnya</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-3">
+                    <button 
+                        id="checkAnswerBtn"
+                        class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-medium py-3 px-6 rounded-xl transition-colors flex items-center justify-center gap-2"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                        </svg>
+                        Periksa Jawaban
+                    </button>
+                    <button 
+                        id="nextLevelBtn"
+                        class="flex-1 bg-green-600 hover:bg-green-700 text-white font-medium py-3 px-6 rounded-xl transition-colors hidden flex items-center justify-center gap-2"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                        </svg>
+                        Level Berikutnya
+                    </button>
+                    <button 
+                        id="resetBtn"
+                        class="bg-gray-600 hover:bg-gray-700 text-white font-medium py-3 px-4 rounded-xl transition-colors"
+                        title="Acak Ulang Fragmen"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Result Modal -->
+            <div id="resultModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50">
+                <div class="bg-white rounded-2xl p-8 max-w-md mx-4">
+                    <div class="text-center">
+                        <div id="resultIcon" class="mb-4"></div>
+                        <h3 id="resultTitle" class="text-2xl font-bold mb-2"></h3>
+                        <p id="resultMessage" class="text-gray-600 mb-6"></p>
+                        <button id="closeModalBtn" class="bg-purple-600 hover:bg-purple-700 text-white font-medium py-2 px-6 rounded-xl transition-colors">
+                            OK
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class PuzzleGamePlay {
+            constructor() {
+                this.sentences = [];
+                this.currentLevel = 0;
+                this.currentSentence = null;
+                this.puzzleAreaSortable = null;
+                this.stats = JSON.parse(localStorage.getItem('gameStats') || '{"totalGames": 0, "correctAnswers": 0}');
+                
+                this.initializeElements();
+                this.loadGame();
+                this.bindEvents();
+            }
+
+            initializeElements() {
+                this.puzzleArea = document.getElementById('puzzleArea');
+                this.checkAnswerBtn = document.getElementById('checkAnswerBtn');
+                this.nextLevelBtn = document.getElementById('nextLevelBtn');
+                this.resetBtn = document.getElementById('resetBtn');
+                this.currentLevelNum = document.getElementById('currentLevelNum');
+                this.totalLevelsSpan = document.getElementById('totalLevels');
+                this.originalSentence = document.getElementById('originalSentence');
+                this.originalText = document.getElementById('originalText');
+                this.resultModal = document.getElementById('resultModal');
+                this.puzzleAreaPlaceholder = document.getElementById('puzzleAreaPlaceholder');
+            }
+
+            loadGame() {
+                const savedSentences = localStorage.getItem('puzzleSentences');
+                if (!savedSentences) {
+                    alert('Tidak ada data permainan. Kembali ke halaman utama.');
+                    window.location.href = '/';
+                    return;
+                }
+
+                this.sentences = JSON.parse(savedSentences);
+                this.totalLevelsSpan.textContent = this.sentences.length;
+                this.loadLevel(0);
+            }
+
+            loadLevel(levelIndex) {
+                if (levelIndex >= this.sentences.length) {
+                    this.showGameComplete();
+                    return;
+                }
+
+                this.currentLevel = levelIndex;
+                this.currentSentence = this.sentences[levelIndex];
+                this.currentLevelNum.textContent = levelIndex + 1;
+
+                // Hide result elements
+                this.nextLevelBtn.classList.add('hidden');
+                this.originalSentence.classList.add('hidden');
+                this.checkAnswerBtn.classList.remove('hidden');
+
+                // Create fragments with shuffle
+                this.setupFragments();
+                
+                // Initialize drag and drop
+                this.initializeDragDrop();
+            }
+
+            setupFragments() {
+                // Clear puzzle area
+                this.puzzleArea.innerHTML = '<div class="text-gray-400 text-center w-full" id="puzzleAreaPlaceholder"><div class="text-lg mb-2">🎯</div><div>Seret dan susun fragmen untuk membentuk kalimat</div></div>';
+                this.puzzleAreaPlaceholder = document.getElementById('puzzleAreaPlaceholder');
+
+                // Create fragment data with indices for proper shuffling
+                const fragmentData = this.currentSentence.fragments.map((fragment, index) => ({
+                    text: fragment,
+                    type: this.currentSentence.types ? this.currentSentence.types[index] : 'other',
+                    originalIndex: index
+                }));
+
+                // Shuffle fragments using Fisher-Yates shuffle
+                const shuffledFragments = this.fisherYatesShuffle([...fragmentData]);
+                
+                // Create and add fragment elements
+                shuffledFragments.forEach((fragmentData, index) => {
+                    const fragmentEl = this.createFragmentElement(fragmentData.text, `fragment-${index}`, fragmentData.type);
+                    this.puzzleArea.appendChild(fragmentEl);
+                });
+
+                // Hide placeholder since we have fragments
+                this.hidePlaceholder();
+            }
+
+            createFragmentElement(text, id, type = 'other') {
+                const div = document.createElement('div');
+                div.className = `fragment-card ${type} border-2 px-4 py-3 rounded-lg shadow-md font-semibold text-lg`;
+                div.textContent = text;
+                div.id = id;
+                div.setAttribute('data-fragment', text);
+                div.setAttribute('data-type', type);
+                return div;
+            }
+
+            fisherYatesShuffle(array) {
+                const shuffled = [...array];
+                for (let i = shuffled.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                }
+                return shuffled;
+            }
+
+            initializeDragDrop() {
+                // Destroy existing sortable instance
+                if (this.puzzleAreaSortable) this.puzzleAreaSortable.destroy();
+
+                // Initialize puzzle area sortable
+                this.puzzleAreaSortable = new Sortable(this.puzzleArea, {
+                    animation: 200,
+                    ghostClass: 'sortable-ghost',
+                    dragClass: 'sortable-drag',
+                    forceFallback: true,
+                    fallbackClass: 'sortable-drag',
+                    filter: '#puzzleAreaPlaceholder',
+                    onStart: () => {
+                        this.puzzleArea.classList.add('drag-over');
+                    },
+                    onEnd: () => {
+                        this.puzzleArea.classList.remove('drag-over');
+                        this.checkPlaceholder();
+                    }
+                });
+            }
+
+            hidePlaceholder() {
+                if (this.puzzleAreaPlaceholder) {
+                    this.puzzleAreaPlaceholder.style.display = 'none';
+                }
+            }
+
+            checkPlaceholder() {
+                const fragments = this.puzzleArea.querySelectorAll('.fragment-card');
+                if (fragments.length === 0 && this.puzzleAreaPlaceholder) {
+                    this.puzzleAreaPlaceholder.style.display = 'block';
+                } else if (fragments.length > 0 && this.puzzleAreaPlaceholder) {
+                    this.puzzleAreaPlaceholder.style.display = 'none';
+                }
+            }
+
+            bindEvents() {
+                this.checkAnswerBtn.addEventListener('click', () => this.checkAnswer());
+                this.nextLevelBtn.addEventListener('click', () => this.nextLevel());
+                this.resetBtn.addEventListener('click', () => this.shuffleFragments());
+                document.getElementById('closeModalBtn').addEventListener('click', () => this.closeModal());
+            }
+
+            checkAnswer() {
+                const arrangedFragments = Array.from(this.puzzleArea.querySelectorAll('.fragment-card'))
+                    .map(el => el.getAttribute('data-fragment'));
+
+                const isCorrect = this.isAnswerCorrect(arrangedFragments);
+                
+                // Update stats
+                this.stats.totalGames++;
+                if (isCorrect) {
+                    this.stats.correctAnswers++;
+                }
+                localStorage.setItem('gameStats', JSON.stringify(this.stats));
+
+                // Show result
+                this.showResult(isCorrect, arrangedFragments);
+            }
+
+            isAnswerCorrect(arrangedFragments) {
+                const correctFragments = this.currentSentence.fragments;
+                
+                if (arrangedFragments.length !== correctFragments.length) {
+                    return false;
+                }
+
+                return arrangedFragments.every((fragment, index) => 
+                    fragment === correctFragments[index]
+                );
+            }
+
+            showResult(isCorrect, arrangedFragments) {
+                const resultIcon = document.getElementById('resultIcon');
+                const resultTitle = document.getElementById('resultTitle');
+                const resultMessage = document.getElementById('resultMessage');
+
+                if (isCorrect) {
+                    resultIcon.innerHTML = '<div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto text-green-600 text-3xl">✓</div>';
+                    resultTitle.textContent = 'Benar! 🎉';
+                    resultTitle.className = 'text-2xl font-bold mb-2 text-green-600';
+                    resultMessage.textContent = 'Kalimat berhasil disusun dengan benar!';
+                    
+                    // Show original sentence and next level button
+                    this.originalText.textContent = this.currentSentence.sentence;
+                    this.originalSentence.classList.remove('hidden');
+                    this.checkAnswerBtn.classList.add('hidden');
+                    this.nextLevelBtn.classList.remove('hidden');
+                } else {
+                    resultIcon.innerHTML = '<div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto text-red-600 text-3xl">✗</div>';
+                    resultTitle.textContent = 'Belum Benar 😅';
+                    resultTitle.className = 'text-2xl font-bold mb-2 text-red-600';
+                    
+                    const userAnswer = arrangedFragments.join('');
+                    const correctAnswer = this.currentSentence.sentence;
+                    resultMessage.innerHTML = `
+                        <div class="text-left">
+                            <p class="mb-2"><strong>Jawaban Anda:</strong> ${userAnswer}</p>
+                            <p><strong>Jawaban Benar:</strong> ${correctAnswer}</p>
+                        </div>
+                    `;
+                }
+
+                this.resultModal.classList.remove('hidden');
+                this.resultModal.classList.add('flex');
+            }
+
+            shuffleFragments() {
+                const fragments = Array.from(this.puzzleArea.querySelectorAll('.fragment-card'));
+                
+                // Create array of fragment data
+                const fragmentData = fragments.map(fragment => ({
+                    text: fragment.getAttribute('data-fragment'),
+                    type: fragment.getAttribute('data-type')
+                }));
+
+                // Remove all fragments
+                fragments.forEach(fragment => fragment.remove());
+
+                // Shuffle and re-add
+                const shuffledData = this.fisherYatesShuffle(fragmentData);
+                shuffledData.forEach((data, index) => {
+                    const fragmentEl = this.createFragmentElement(data.text, `fragment-${index}`, data.type);
+                    this.puzzleArea.appendChild(fragmentEl);
+                });
+
+                this.checkPlaceholder();
+            }
+
+            nextLevel() {
+                this.loadLevel(this.currentLevel + 1);
+            }
+
+            closeModal() {
+                this.resultModal.classList.add('hidden');
+                this.resultModal.classList.remove('flex');
+            }
+
+            showGameComplete() {
+                const resultIcon = document.getElementById('resultIcon');
+                const resultTitle = document.getElementById('resultTitle');
+                const resultMessage = document.getElementById('resultMessage');
+
+                resultIcon.innerHTML = '<div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto text-purple-600 text-3xl">🎊</div>';
+                resultTitle.textContent = 'Permainan Selesai!';
+                resultTitle.className = 'text-2xl font-bold mb-2 text-purple-600';
+                
+                const accuracy = Math.round((this.stats.correctAnswers / this.stats.totalGames) * 100) || 0;
+                resultMessage.innerHTML = `
+                    <div class="text-center">
+                        <p class="mb-2">Selamat! Anda telah menyelesaikan semua level.</p>
+                        <div class="bg-purple-50 p-4 rounded-lg">
+                            <p><strong>Total Permainan:</strong> ${this.stats.totalGames}</p>
+                            <p><strong>Jawaban Benar:</strong> ${this.stats.correctAnswers}</p>
+                            <p><strong>Akurasi:</strong> ${accuracy}%</p>
+                        </div>
+                    </div>
+                `;
+
+                this.resultModal.classList.remove('hidden');
+                this.resultModal.classList.add('flex');
+
+                // Change close button to go home
+                const closeBtn = document.getElementById('closeModalBtn');
+                closeBtn.textContent = 'Kembali ke Beranda';
+                closeBtn.onclick = () => window.location.href = '/';
+            }
+        }
+
+        // Initialize the game
+        window.addEventListener('DOMContentLoaded', () => {
+            new PuzzleGamePlay();
+        });
+    </script>
+</body>
+</html>
